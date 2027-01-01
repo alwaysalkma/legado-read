@@ -133,7 +133,7 @@ public actor BookUpdateCoordinator {
     }
 
     public func refresh(
-        book: Book, source: BookSource, now: Int64? = nil, maxPages: Int = 20,
+        book: Book, source: BookSource, now: Int64? = nil, maxPages: Int = 200,
         persistDirectory: Bool = true, runPreUpdateScript: Bool = true, isFromBookInfo: Bool = false
     ) async -> BookUpdateReport {
         let old = (try? await repository.load(bookURL: book.bookUrl)) ?? []

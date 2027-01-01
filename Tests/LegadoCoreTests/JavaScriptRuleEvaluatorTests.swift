@@ -611,6 +611,18 @@ struct JavaScriptRuleEvaluatorTests {
         )
         #expect(response.value.stringValue == "sid=rel123")
     }
+
+    @Test func acceptsLargeEmbeddedCatalogScripts() throws {
+        let entries = (0..<14_000).map { "B\($0)|书名\($0)|作者|玄幻|12-19" }.joined(separator: "~")
+        let script = "var RAW = \"\(entries)\"; RAW.split('~').length;"
+        #expect(script.utf8.count > 64 * 1_024)
+        let output = try JavaScriptRuleEvaluator().evaluate(
+            script: script,
+            result: .null,
+            executionContext: .init()
+        )
+        #expect(output.value.stringValue == "14000")
+    }
 }
 
 private final class RecordingJSNetworkMock: JavaScriptNetworkLoading, @unchecked Sendable {

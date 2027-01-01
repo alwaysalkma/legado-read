@@ -355,8 +355,11 @@ public struct JavaScriptRuleEvaluator: Sendable {
     }
 
     public init(
-        maximumScriptLength: Int = 64 * 1_024,
-        maximumLibraryLength: Int = 128 * 1_024,
+        // Large local-catalog rules (for example search rules embedding a
+        // generated book index) legitimately exceed 64 KiB. Keep a generous
+        // ceiling while still bounding untrusted source scripts.
+        maximumScriptLength: Int = 2 * 1_024 * 1_024,
+        maximumLibraryLength: Int = 512 * 1_024,
         maximumResultLength: Int = 2 * 1_024 * 1_024,
         networkLoader: any JavaScriptNetworkLoading = SynchronousJavaScriptNetworkLoader(),
         urlBuilder: LegadoURLBuilder = .init(),

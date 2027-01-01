@@ -423,4 +423,27 @@ struct NetworkBookServiceTests {
             try await JavaScriptRuleEvaluator(maximumScriptLength: 4).formatChapterTitles(script: "title", chapters: chapters)
         }
     }
+
+    @Test func expandsNewlineSeparatedNextTocURLsFromJavaScript() async throws {
+        let base = "https://paged.example.test"
+        let transport = BookFlowMockTransport(pages: [
+            base + "/toc": "<ul><li><a href='/c1'>第一章</a></li></ul>",
+            base + "/toc2": "<ul><li><a href='/c2'>第二章</a></li></ul>",
+            base + "/toc3": "<ul><li><a href='/c3'>第三章</a></li></ul>"
+        ])
+        var source = BookSource(bookSourceUrl: base, bookSourceName: "换行分页源")
+        var toc = TocRule()
+        toc.chapterList = "@CSS:li"
+        toc.chapterName = "@CSS:a@text"
+        toc.chapterUrl = "@CSS:a@href"
+        toc.nextTocUrl = "@js:result.length > 0 ? ['/toc2','/toc3'].join(String.fromCharCode(10)) : ''"
+        source.ruleToc = toc
+        var book = Book(bookUrl: base + "/book", name: "书", origin: base)
+        book.tocUrl = base + "/toc"
+
+        let report = await NetworkBookService(transport: transport).loadChapters(book: book, source: source)
+
+        #expect(report.chapters.map(\.title) == ["第一章", "第二章", "第三章"])
+        #expect(report.diagnostics.isEmpty)
+    }
 }

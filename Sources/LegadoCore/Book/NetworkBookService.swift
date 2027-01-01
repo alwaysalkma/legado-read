@@ -429,7 +429,7 @@ public struct NetworkBookService: Sendable {
     public func loadChapters(
         book: Book,
         source: BookSource,
-        maxPages: Int = 20
+        maxPages: Int = 200
     ) async -> ChapterListReport {
         guard let rules = source.ruleToc,
               var listRule = nonempty(rules.chapterList) else {
@@ -540,7 +540,7 @@ public struct NetworkBookService: Sendable {
                 let next = await evaluate(rules.nextTocUrl, in: document, context: pageContext)
                 diagnostics += next.diagnostics
                 sharedContext.variables = next.variables
-                for value in next.strings where !value.isEmpty {
+                for value in nextPageURLs(next.strings) {
                     let absolute = resolve(value, against: response.finalURL)
                     if !requested.contains(absolute), !queue.contains(absolute) { queue.append(absolute) }
                 }
@@ -661,7 +661,7 @@ public struct NetworkBookService: Sendable {
                 let next = await evaluate(rules.nextContentUrl, in: document, context: execution)
                 diagnostics += next.diagnostics
                 contentVariables = next.variables
-                for value in next.strings where !value.isEmpty {
+                for value in nextPageURLs(next.strings) {
                     let absolute = resolve(value, against: response.finalURL)
                     if absolute != stopURL, !requested.contains(absolute), !queue.contains(absolute) {
                         queue.append(absolute)
@@ -1000,6 +1000,21 @@ public struct NetworkBookService: Sendable {
             )
         }
         return engine.evaluateSynchronously(rule, in: document.value, listMode: listMode, context: context)
+    }
+
+
+    /// A Legado `nextTocUrl` / `nextContentUrl` script may return several
+    /// addresses joined by newlines (including URLs that carry JSON request
+    /// options after a comma). Resolve each address separately.
+    private func nextPageURLs(_ values: [String]) -> [String] {
+        var output: [String] = []
+        for value in values {
+            for line in value.split(whereSeparator: \.isNewline) {
+                let text = String(line).trimmingCharacters(in: .whitespacesAndNewlines)
+                if !text.isEmpty, text != "null" { output.append(text) }
+            }
+        }
+        return output
     }
 
     private func resolve(_ value: String, against baseURL: URL) -> String {

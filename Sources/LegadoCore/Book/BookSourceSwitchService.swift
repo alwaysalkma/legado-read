@@ -489,7 +489,7 @@ public actor BookSourceSwitchService {
         }
         var replacement = detail.book
         replacement.readConfig = current.readConfig
-        let toc = await chapterLoader.loadChapters(book: replacement, source: source, maxPages: 20)
+        let toc = await chapterLoader.loadChapters(book: replacement, source: source, maxPages: 200)
         try Task.checkCancellation()
         if let failure = toc.diagnostics.first(where: { $0.severity == .error }) {
             throw SourcePreviewError.directory(String(failure.message.prefix(240)))

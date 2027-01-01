@@ -206,4 +206,14 @@ struct LegadoURLBuilderTests {
         )
         #expect(webViewUA == WebViewChallengePolicy.defaultBrowserUserAgent)
     }
+    @Test func rendersLegadoOptionalPageSegmentForFirstAndLaterPages() throws {
+        let template = "https://www.mopbook.com/list-4<,-{{page}}>/"
+        for (page, expected) in [(1, "https://www.mopbook.com/list-4/"),
+                                 (2, "https://www.mopbook.com/list-4-2/"),
+                                 (3, "https://www.mopbook.com/list-4-3/")] {
+            let prepared = try builder.prepare(template, context: .init(page: page))
+            #expect(prepared.url.absoluteString == expected)
+        }
+    }
+
 }
